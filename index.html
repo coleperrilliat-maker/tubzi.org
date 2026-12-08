@@ -9,6 +9,8 @@
   gtag('js', new Date());
   gtag('config', 'G-MSRCFHRBDK');
 </script>
+<!-- NEWOR_HEADER_START: Newor Media site-wide header script goes between these markers (scripts/inject-newor-header.py) -->
+<!-- NEWOR_HEADER_END -->
 
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4769618736904438"
      crossorigin="anonymous"></script>
@@ -333,6 +335,28 @@ body.light .games-divider {
     );
 }
 
+/*
+ * Homepage banner (#tubzi-ad-home). Hidden while it has no child elements or text
+ * (comments are ignored), so keep its tags free of whitespace until the unit code is
+ * pasted in. min-height reserves the unit's height so the page below doesn't jump.
+ */
+.home-ad {
+    --tubzi-home-ad-h: 90px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    max-width: 1180px;
+    min-height: var(--tubzi-home-ad-h);
+    margin: 0 auto 18px;
+    padding: 0 var(--tubzi-gutter-x);
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.home-ad:empty {
+    display: none;
+}
+
 .card {
     --card-hover-scale: 1.06;
     position: relative;
@@ -574,6 +598,9 @@ body.light .home-about-list {
             <div class="grid" id="grid"></div>
             <hr class="games-divider" aria-hidden="true">
         </div>
+
+        <!-- NEWOR UNIT: homepage banner. Paste the unit snippet directly between the div tags. -->
+        <div class="home-ad" id="tubzi-ad-home" aria-label="Advertisement"></div>
 
         <div class="survey-cta-wrap">
             <div class="survey-cta-inner">
