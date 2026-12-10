@@ -414,15 +414,15 @@ button.play-dash-btn {
 }
 
 /*
- * Ad rails (#tubzi-ad-left / #tubzi-ad-right). Set --tubzi-rail-w / --tubzi-rail-h to the
- * Newor unit size (160x600 or 300x600). A rail is display:none while it has no child
- * elements or text (comments are ignored), so keep its opening and closing tags free of
- * whitespace until the unit code is pasted in. Once a rail has content, the stage row
- * reserves the unit height from first paint so the ad never clips or shifts the page.
- * keepSideAdsWhenPossible() hides rails when the stage is too narrow for the game.
+ * Ad rails (#tubzi-ad-left / #tubzi-ad-right): 300x600 Newor units. At 1280px and wider the
+ * rails and the 600px row height are reserved from first paint, filled or not, so the layout
+ * never jumps when an ad loads; 1280 is where 2 x 300 + gaps still leaves the game ~600px.
+ * The placeholder look and "Advertisement" label apply only while a rail has no child
+ * elements or text (comments are ignored). Below 1280px, in fullscreen, or when
+ * keepSideAdsWhenPossible() finds the game too narrow (e.g. Tubchat dock open), rails hide.
  */
 .play-stage-row {
-    --tubzi-rail-w: 160px;
+    --tubzi-rail-w: 300px;
     --tubzi-rail-h: 600px;
 }
 
@@ -430,28 +430,39 @@ button.play-dash-btn {
     flex: 0 0 var(--tubzi-rail-w);
     width: var(--tubzi-rail-w);
     min-width: var(--tubzi-rail-w);
-    align-self: stretch;
-    min-height: 0;
+    height: var(--tubzi-rail-h);
+    align-self: flex-start;
+    box-sizing: border-box;
     contain: size;
     overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
-    background: transparent;
+    border-radius: 10px;
 }
 
 .play-side-ad:empty {
-    display: none !important;
+    background: color-mix(in srgb, var(--text) 3%, transparent);
+    border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
 }
 
-@media (max-width: 1023px) {
+.play-side-ad:empty::before {
+    content: "Advertisement";
+    margin-top: 8px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    opacity: 0.8;
+}
+
+@media (max-width: 1279px) {
     .play-side-ad {
         display: none !important;
     }
 }
 
-@media (min-width: 1024px) {
-    body:not(.is-fullscreen) .play-stage-row:not(.play-stage-row--hide-ads):has(> .play-side-ad:not(:empty)) {
+@media (min-width: 1280px) {
+    body:not(.is-fullscreen) .play-stage-row:not(.play-stage-row--hide-ads) {
         min-height: var(--tubzi-rail-h);
     }
 }
@@ -1190,7 +1201,7 @@ body.light-play .play-game-about__keys-tip {
         return;
     }
 
-    const MIN_GAME_W = 420;
+    const MIN_GAME_W = 560;
     const HYST = 48;
 
     function parsePx(value) {
@@ -1201,7 +1212,7 @@ body.light-play .play-game-about__keys-tip {
     function syncAdVisibility() {
         const stageStyle = window.getComputedStyle(stageRow);
         const gap = parsePx(stageStyle.columnGap || stageStyle.gap) || 16;
-        const adSlotW = parsePx(stageStyle.getPropertyValue("--tubzi-rail-w")) || 160;
+        const adSlotW = parsePx(stageStyle.getPropertyValue("--tubzi-rail-w")) || 300;
 
         const stageWidth = stageRow.getBoundingClientRect().width || 0;
         const minStageForAds = adSlotW * 2 + gap * 2 + MIN_GAME_W;
