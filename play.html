@@ -9,8 +9,8 @@
   gtag('js', new Date());
   gtag('config', 'G-MSRCFHRBDK');
 </script>
-
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4769618736904438" crossorigin="anonymous"></script>
+<!-- NEWOR_HEADER_START: Newor Media site-wide header script goes between these markers (scripts/inject-newor-header.py) -->
+<!-- NEWOR_HEADER_END -->
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -413,18 +413,47 @@ button.play-dash-btn {
     display: none;
 }
 
+/*
+ * Ad rails (#tubzi-ad-left / #tubzi-ad-right). Set --tubzi-rail-w / --tubzi-rail-h to the
+ * Newor unit size (160x600 or 300x600). A rail is display:none while it has no child
+ * elements or text (comments are ignored), so keep its opening and closing tags free of
+ * whitespace until the unit code is pasted in. Once a rail has content, the stage row
+ * reserves the unit height from first paint so the ad never clips or shifts the page.
+ * keepSideAdsWhenPossible() hides rails when the stage is too narrow for the game.
+ */
+.play-stage-row {
+    --tubzi-rail-w: 160px;
+    --tubzi-rail-h: 600px;
+}
+
 .play-side-ad {
-    flex: 0 0 150px;
-    width: 150px;
-    min-width: 150px;
+    flex: 0 0 var(--tubzi-rail-w);
+    width: var(--tubzi-rail-w);
+    min-width: var(--tubzi-rail-w);
     align-self: stretch;
     min-height: 0;
-    height: min(600px, 100%);
-    max-height: 100%;
-    border-radius: 10px;
-    background: #202836;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+    contain: size;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: transparent;
+}
+
+.play-side-ad:empty {
+    display: none !important;
+}
+
+@media (max-width: 1023px) {
+    .play-side-ad {
+        display: none !important;
+    }
+}
+
+@media (min-width: 1024px) {
+    body:not(.is-fullscreen) .play-stage-row:not(.play-stage-row--hide-ads):has(> .play-side-ad:not(:empty)) {
+        min-height: var(--tubzi-rail-h);
+    }
 }
 
 .play-game-stack {
@@ -1089,7 +1118,8 @@ body.light-play .play-game-about__keys-tip {
     </header>
     <div class="play-stage-wrap">
         <div class="play-stage-row" id="playStageRow">
-            <aside class="play-side-ad" aria-hidden="true"></aside>
+            <!-- NEWOR UNIT: left skyscraper. Paste the unit snippet directly between the aside tags. -->
+            <aside class="play-side-ad" id="tubzi-ad-left" aria-label="Advertisement"></aside>
             <div class="play-game-stack">
                 <div class="play-game-inner">
                     <div class="game-frame-shell">
@@ -1144,9 +1174,66 @@ body.light-play .play-game-about__keys-tip {
                     </div>
                 </div>
             </div>
-            <aside class="play-side-ad" aria-hidden="true"></aside>
+            <!-- NEWOR UNIT: right skyscraper. Paste the unit snippet directly between the aside tags. -->
+            <aside class="play-side-ad" id="tubzi-ad-right" aria-label="Advertisement"></aside>
         </div>
     </div>
+<script>
+(function keepSideAdsWhenPossible() {
+    const stageRow = document.getElementById("playStageRow");
+    if (!stageRow) {
+        return;
+    }
+    const gameStack = stageRow.querySelector(".play-game-stack");
+    const ads = Array.from(stageRow.querySelectorAll(".play-side-ad"));
+    if (!gameStack || ads.length !== 2) {
+        return;
+    }
+
+    const MIN_GAME_W = 420;
+    const HYST = 48;
+
+    function parsePx(value) {
+        const n = Number.parseFloat(String(value || "").trim());
+        return Number.isFinite(n) ? n : 0;
+    }
+
+    function syncAdVisibility() {
+        const stageStyle = window.getComputedStyle(stageRow);
+        const gap = parsePx(stageStyle.columnGap || stageStyle.gap) || 16;
+        const adSlotW = parsePx(stageStyle.getPropertyValue("--tubzi-rail-w")) || 160;
+
+        const stageWidth = stageRow.getBoundingClientRect().width || 0;
+        const minStageForAds = adSlotW * 2 + gap * 2 + MIN_GAME_W;
+        const showStageForAds = minStageForAds + HYST;
+
+        const adsCurrentlyHidden = stageRow.classList.contains("play-stage-row--hide-ads");
+
+        if (adsCurrentlyHidden && stageWidth > 0 && stageWidth < showStageForAds) {
+            return;
+        }
+
+        if (stageWidth > 0 && stageWidth < minStageForAds) {
+            stageRow.classList.add("play-stage-row--hide-ads");
+            return;
+        }
+
+        stageRow.classList.remove("play-stage-row--hide-ads");
+
+        const gameWidth = gameStack.getBoundingClientRect().width || 0;
+        const shouldHide = gameWidth <= 0 || gameWidth < MIN_GAME_W;
+        stageRow.classList.toggle("play-stage-row--hide-ads", shouldHide);
+    }
+
+    syncAdVisibility();
+    window.addEventListener("resize", syncAdVisibility);
+    if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(syncAdVisibility);
+        ro.observe(stageRow);
+        ro.observe(gameStack);
+    }
+})();
+</script>
 
     <section class="play-below" id="moreGamesSection" aria-label="More games">
         <h2 class="more-games-title">More games</h2>
@@ -1472,14 +1559,13 @@ function scrubGameAds(frameWindow) {
     }
     const doc = frameWindow.document;
     const selectors = [
-        "ins.adsbygoogle",
+        "[data-ad-client]",
         "iframe[src*='doubleclick']",
         "iframe[src*='googlesyndication']",
         "iframe[src*='adservice']",
         "script[src*='doubleclick']",
         "script[src*='googlesyndication']",
         "script[src*='adservice']",
-        ".adsbygoogle",
         ".adsbox",
         ".ad-banner",
         ".ad-container",
@@ -2394,66 +2480,6 @@ moreRows.forEach((rowEl, rowIndex) => {
     const slice = picked.slice(start, start + GAMES_PER_MORE_ROW);
     slice.forEach(g => rowEl.appendChild(makeMoreGameCard(g)));
 });
-
-(function keepSideAdsWhenPossible() {
-    const stageRow = document.getElementById("playStageRow");
-    if (!stageRow) {
-        return;
-    }
-    const gameStack = stageRow.querySelector(".play-game-stack");
-    const ads = Array.from(stageRow.querySelectorAll(".play-side-ad"));
-    if (!gameStack || ads.length !== 2) {
-        return;
-    }
-
-    const AD_SLOT_W = 150;
-    const MIN_GAME_W = 420;
-    const HYST = 48;
-
-    function parsePx(value) {
-        const n = Number.parseFloat(String(value || "").trim());
-        return Number.isFinite(n) ? n : 0;
-    }
-
-    function syncAdVisibility() {
-        const stageStyle = window.getComputedStyle(stageRow);
-        const gap = parsePx(stageStyle.columnGap || stageStyle.gap) || 16;
-
-        const stageWidth = stageRow.getBoundingClientRect().width || 0;
-        const minStageForAds = AD_SLOT_W * 2 + gap * 2 + MIN_GAME_W;
-        const showStageForAds = minStageForAds + HYST;
-
-        const adsCurrentlyHidden = stageRow.classList.contains("play-stage-row--hide-ads");
-
-        if (adsCurrentlyHidden && stageWidth > 0 && stageWidth < showStageForAds) {
-            return;
-        }
-
-        if (stageWidth > 0 && stageWidth < minStageForAds) {
-            stageRow.classList.add("play-stage-row--hide-ads");
-            return;
-        }
-
-        stageRow.classList.remove("play-stage-row--hide-ads");
-
-        const gameWidth = gameStack.getBoundingClientRect().width || 0;
-        const adTotalWidth = ads.reduce((sum, ad) => sum + (ad.getBoundingClientRect().width || 0), 0);
-
-        const adsDominateGame = gameWidth > 0 && adTotalWidth > (2 / 3) * gameWidth;
-        const gameTooNarrowWithRails = gameWidth > 0 && gameWidth < MIN_GAME_W;
-
-        const shouldHide = gameWidth <= 0 || adsDominateGame || gameTooNarrowWithRails;
-        stageRow.classList.toggle("play-stage-row--hide-ads", shouldHide);
-    }
-
-    syncAdVisibility();
-    window.addEventListener("resize", syncAdVisibility);
-    if (typeof ResizeObserver !== "undefined") {
-        const ro = new ResizeObserver(syncAdVisibility);
-        ro.observe(stageRow);
-        ro.observe(gameStack);
-    }
-})();
 
 if (localStorage.getItem(THEME_KEY) === "light") {
     document.body.classList.add("light-play");
