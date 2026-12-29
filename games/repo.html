@@ -1,5 +1,15 @@
 <!DOCTYPE html>
+
+
+
+<!-- Ultimate Game Stash file--> 
+<!-- For the regularly updating doc go to https://docs.google.com/document/d/1_FmH3BlSBQI7FGgAQL59-ZPe8eCxs35wel6JUyVaG8Q/ -->
+
+
+
+
 <html lang="en-us">
+  <base href="https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/repo-bad/">
 
 <head>
 <!-- Google tag (gtag.js) -->
@@ -8,150 +18,129 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
+
   gtag('config', 'G-MSRCFHRBDK');
 </script>
-
-<base href="https://cdn.jsdelivr.net/gh/genizy/web-port@main/repo/">
-    <meta charset="utf-8">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Unity WebGL Player | R.E.P.O</title>
-    <link rel="shortcut icon" href="TemplateData/favicon.ico">
-    <link rel="stylesheet" href="TemplateData/style.css">
-    <style>
-        html,
-        body {
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            height: 100%;
-            width: 100%;
+  <!-- Page configuration. -->
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=yes" />
+  <title></title>
+  <link rel="shortcut icon" href="img/favicon.ico" />
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="manifest" href="json/manifest.webmanifest" />
+  <!-- Yandex.Metrika counter -->
+  <script type="text/javascript">
+    (function(m, e, t, r, i, k, a) {
+      m[i] = m[i] || function() {
+        (m[i].a = m[i].a || []).push(arguments)
+      };
+      m[i].l = 1 * new Date();
+      for (var j = 0; j < document.scripts.length; j++) {
+        if (document.scripts[j].src === r) {
+          return;
         }
+      }
+      k = e.createElement(t), a = e.getElementsByTagName(t)[0], k.async = 1, k.src = r, a.parentNode.insertBefore(k, a)
+    })
+    (window, document, "script", "", "ym");
 
-        #unity-container {
-            width: 100%;
-            height: 100%;
-            position: fixed;
-            top: 0;
-            left: 0;
-        }
-    </style>
+    ym(100537562, "init", {
+      clickmap: true,
+      trackLinks: true,
+      accurateTrackBounce: true
+    });
+  </script>
+  <noscript>
+  </noscript>
+  <!-- /Yandex.Metrika counter -->
+  <script type="text/javascript">
+    function onRuntimeDataReady() {
+      console.log("runtimeData is ready");
+
+      document.title = runtimeData.productName;
+
+      let rotationLockScript = document.createElement("script");
+      rotationLockScript.src = "lib/rotationLock.js";
+      window.onload = () => {
+        rotationLock.create(runtimeData.rotationLockType);
+      };
+      document.head.appendChild(rotationLockScript);
+
+      if (runtimeData.debugMode == true) {
+        let erudaScript = document.createElement("script");
+        erudaScript.src = "lib/eruda.js";
+        erudaScript.onload = () => {
+          eruda.init();
+        };
+        document.head.appendChild(erudaScript);
+      }
+    }
+  </script>
+  <script type="text/javascript" src="lib/runtimeData2.js" onload="onRuntimeDataReady()"></script>
 </head>
-
-<body>
-    <div id="loading-text" style="color: black; font-family: cursive; font-size: 48px; text-align: center; margin-top: 20px;">LOADING...</div>
-    <div id="unity-container" class="unity-desktop" hidden>
-        <canvas id="unity-canvas" tabindex="-1"></canvas>
-        <div id="unity-loading-bar">
-            <div id="unity-logo"></div>
-            <div id="unity-progress-bar-empty">
-                <div id="unity-progress-bar-full"></div>
-            </div>
-        </div>
-        <div id="unity-warning"> </div>
-    </div>
-    <script>
-        var container = document.querySelector("#unity-container");
-        var canvas = document.querySelector("#unity-canvas");
-        var loadingBar = document.querySelector("#unity-loading-bar");
-        var progressBarFull = document.querySelector("#unity-progress-bar-full");
-        var fullscreenButton = document.querySelector("#unity-fullscreen-button");
-        var warningBanner = document.querySelector("#unity-warning");
-
-        function unityShowBanner(msg, type) {
-            function updateBannerVisibility() {
-                warningBanner.style.display = warningBanner.children.length ? 'block' : 'none';
-            }
-            var div = document.createElement('div');
-            div.innerHTML = msg;
-            warningBanner.appendChild(div);
-            if (type == 'error') div.style = 'background: red; padding: 10px;';
-            else {
-                if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
-                setTimeout(function () {
-                    warningBanner.removeChild(div);
-                    updateBannerVisibility();
-                }, 5000);
-            }
-            updateBannerVisibility();
-        }
-
-        function mergeFiles(fileParts) {
-            return new Promise((resolve, reject) => {
-                let buffers = [];
-
-                function fetchPart(index) {
-                    if (index >= fileParts.length) {
-                        let mergedBlob = new Blob(buffers);
-                        let mergedFileUrl = URL.createObjectURL(mergedBlob);
-                        resolve(mergedFileUrl);
-                        return;
-                    }
-                    fetch(fileParts[index]).then((response) => response.arrayBuffer()).then((data) => {
-                        buffers.push(data);
-                        fetchPart(index + 1);
-                    }).catch(reject);
-                }
-                fetchPart(0);
-            });
-        }
-
-        function getParts(file, start, end) {
-            let parts = [];
-            for (let i = start; i <= end; i++) {
-                parts.push(file + ".part" + i);
-            }
-            return parts;
-        }
-        Promise.all([
-            mergeFiles(getParts("Build/NewestBuild.wasm.gz", 1, 3)),
-            mergeFiles(getParts("Build/NewestBuild.data.gz", 1, 16))
-        ]).then(([wasmUrl, dataUrl]) => {
-            container.hidden = false;
-            var buildUrl = "Build";
-            var loaderUrl = buildUrl + "/NewestBuild.loader.js";
-            var config = {
-                dataUrl: dataUrl,
-                frameworkUrl: buildUrl + "/NewestBuild.framework.js",
-                codeUrl: wasmUrl,
-                streamingAssetsUrl: "StreamingAssets",
-                companyName: "Stupid Game",
-                productName: "R.E.P.O",
-                productVersion: "0.1"
-            };
-            if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-                var meta = document.createElement('meta');
-                meta.name = 'viewport';
-                meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
-                document.getElementsByTagName('head')[0].appendChild(meta);
-                container.className = "unity-mobile";
-                canvas.className = "unity-mobile";
-            } else {
-                function resizeCanvas() {
-                    canvas.width = window.innerWidth;
-                    canvas.height = window.innerHeight;
-                    canvas.style.width = window.innerWidth + "px";
-                    canvas.style.height = window.innerHeight + "px";
-                }
-                resizeCanvas();
-                window.addEventListener('resize', resizeCanvas);
-            }
-            loadingBar.style.display = "block";
-            var script = document.createElement("script");
-            script.src = loaderUrl;
-            script.onload = () => {
-                createUnityInstance(canvas, config, (progress) => {
-                    progressBarFull.style.width = 100 * progress + "%";
-                }).then((unityInstance) => {
-                    loadingBar.style.display = "none";
-                    document.querySelector("#loading-text").remove();
-                }).catch((message) => {
-                    alert(message);
-                });
-            };
-            document.body.appendChild(script);
-        });
+          <script>   
+      window.fileMergerConfig = {
+        files: [
+          { name: 'REPO-GameYG_Web_YandexGames.data', parts: 2 },
+          { name: 'REPO-GameYG_Web_YandexGames.wasm', parts: 2 },
+        ],
+        basePath: 'bin/',
+        debug: true
+      };
     </script>
-</div>
+
+    <script src="merge.js"></script>
+<body>
+  <!-- Game canvas. -->
+  <div id="unity-container">
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="unity-loading-bar">
+      <div id="unity-logo"></div>
+      <div id="unity-progress-bar-empty">
+        <div id="unity-progress-bar-full"></div>
+      </div>
+    </div>
+  </div>
+  <!-- Banner advertisement. -->
+  <div id="banner-container"></div>
+  <!-- Version labels. -->
+  <script type="text/javascript">
+    document.body.style.backgroundImage = "url('img/" + runtimeData.backgroundTextureName + "')";
+    document.getElementById("unity-logo").style.backgroundImage = "url('img/" + runtimeData.iconTextureName + "')";
+  </script>
+  <!-- Memory diagnostics. -->
+  <link rel="stylesheet" href="css/diagnostics.css" />
+  <script src="lib/diagnostics.js"></script>
+  <script type="text/javascript">
+    let diagnosticsIcon = document.createElement('img');
+    diagnosticsIcon.id = 'diagnostics-icon';
+    diagnosticsIcon.src = 'img/diagnostics_128x128.png';
+    diagnosticsIcon.style.display = "none";
+    document.body.appendChild(diagnosticsIcon);
+  </script>
+  <!-- Application interface. -->
+  <script type="text/javascript" src="lib/application.js"></script>
+  <script type="text/javascript" src="lib/aspectRatio.js"></script>
+  <script type="text/javascript" src="lib/commonFixes.js"></script>
+  <script type="text/javascript">
+    if (runtimeData.wrapperScript == "") {
+      console.error("Wrapper script is not valid.");
+      application.initialize();
+    }
+    let script = document.createElement("script");
+    script.src = "lib/" + runtimeData.wrapperScript;
+    script.src += "?r=" + Math.random();
+    script.onload = () => {
+      if (typeof initializeWrapper === 'function') {
+        initializeWrapper();
+      } else {
+        console.error("Wrapper module not found.");
+        application.initialize();
+      }
+    };
+    document.body.appendChild(script); 
+  </script>
 </body>
 
 </html>
